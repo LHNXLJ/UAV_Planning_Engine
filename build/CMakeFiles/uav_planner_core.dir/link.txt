@@ -1,0 +1,2 @@
+/usr/bin/ar qc libuav_planner_core.a CMakeFiles/uav_planner_core.dir/src/core/io_utils.cpp.o CMakeFiles/uav_planner_core.dir/src/geometry/environment.cpp.o CMakeFiles/uav_planner_core.dir/src/planner/sa_cta.cpp.o CMakeFiles/uav_planner_core.dir/src/planner/vns_planner.cpp.o CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.o
+/usr/bin/ranlib libuav_planner_core.a
