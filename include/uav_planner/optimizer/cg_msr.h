@@ -31,6 +31,8 @@ private:
         Eigen::SparseMatrix<double> A;
         Eigen::VectorXd l;
         Eigen::VectorXd u;
+        int num_polynomial_variables{0};
+        int num_slack_variables{0};
     };
 
     [[nodiscard]] Eigen::Matrix<double, kNumCoefficients, kNumCoefficients>

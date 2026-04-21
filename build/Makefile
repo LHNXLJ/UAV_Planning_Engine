@@ -248,6 +248,30 @@ src/optimizer/cg_msr.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/uav_planner_core.dir/build.make CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.s
 .PHONY : src/optimizer/cg_msr.cpp.s
 
+src/optimizer/minco_optimizer.o: src/optimizer/minco_optimizer.cpp.o
+.PHONY : src/optimizer/minco_optimizer.o
+
+# target to build an object file
+src/optimizer/minco_optimizer.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/uav_planner_core.dir/build.make CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o
+.PHONY : src/optimizer/minco_optimizer.cpp.o
+
+src/optimizer/minco_optimizer.i: src/optimizer/minco_optimizer.cpp.i
+.PHONY : src/optimizer/minco_optimizer.i
+
+# target to preprocess a source file
+src/optimizer/minco_optimizer.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/uav_planner_core.dir/build.make CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.i
+.PHONY : src/optimizer/minco_optimizer.cpp.i
+
+src/optimizer/minco_optimizer.s: src/optimizer/minco_optimizer.cpp.s
+.PHONY : src/optimizer/minco_optimizer.s
+
+# target to generate assembly for a file
+src/optimizer/minco_optimizer.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/uav_planner_core.dir/build.make CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.s
+.PHONY : src/optimizer/minco_optimizer.cpp.s
+
 src/planner/sa_cta.o: src/planner/sa_cta.cpp.o
 .PHONY : src/planner/sa_cta.o
 
@@ -319,6 +343,9 @@ help:
 	@echo "... src/optimizer/cg_msr.o"
 	@echo "... src/optimizer/cg_msr.i"
 	@echo "... src/optimizer/cg_msr.s"
+	@echo "... src/optimizer/minco_optimizer.o"
+	@echo "... src/optimizer/minco_optimizer.i"
+	@echo "... src/optimizer/minco_optimizer.s"
 	@echo "... src/planner/sa_cta.o"
 	@echo "... src/planner/sa_cta.i"
 	@echo "... src/planner/sa_cta.s"

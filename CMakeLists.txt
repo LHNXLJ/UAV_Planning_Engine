@@ -29,6 +29,7 @@ add_library(uav_planner_core
     src/planner/sa_cta.cpp
     src/planner/vns_planner.cpp
     src/optimizer/cg_msr.cpp
+    src/optimizer/minco_optimizer.cpp
 )
 
 add_library(uav_planner::core ALIAS uav_planner_core)

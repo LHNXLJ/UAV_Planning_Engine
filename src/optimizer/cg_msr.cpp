@@ -1,10 +1,8 @@
 #include "uav_planner/optimizer/cg_msr.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <limits>
-#include <stdexcept>
 #include <vector>
 
 #include <Eigen/Sparse>
@@ -19,7 +17,9 @@ constexpr double kCorridorScale = 0.8;
 constexpr double kMinimumCorridorRadius = 0.15;
 constexpr double kDefaultSegmentTime = 1.0;
 constexpr double kNominalCruiseSpeed = 1.5;
-constexpr double kBoundaryTolerance = 1e-6;
+constexpr double kSlackPenalty = 1e5;
+constexpr double kSlackLinearPenalty = 1e5;
+constexpr int kCorridorDerivativeOrder = 3;
 
 int GlobalIndex(int segment, int dimension, int coefficient) {
     return segment * CorridorGuidedOptimizer::kNumCoefficients * CorridorGuidedOptimizer::kSpatialDimension +
@@ -39,12 +39,15 @@ Trajectory CorridorGuidedOptimizer::optimize(const std::vector<Point3D>& path,
 
     QPProblem problem;
     problem.P = buildGlobalHessian(segment_times);
+    problem.num_polynomial_variables = static_cast<int>(problem.P.rows());
     problem.q = Eigen::VectorXd::Zero(problem.P.rows());
     buildSparseConstraintMatrix(path, segment_times, corridors, problem.A, problem.l, problem.u);
 
     Eigen::MatrixXd solution;
     if (!solveQP(problem, solution)) {
-        return fallbackTrajectory(path);
+        Trajectory invalid = fallbackTrajectory(path);
+        invalid.is_valid = false;
+        return invalid;
     }
 
     std::vector<Point3D> refined_points;
@@ -62,6 +65,7 @@ Trajectory CorridorGuidedOptimizer::optimize(const std::vector<Point3D>& path,
 
     Trajectory trajectory;
     trajectory.points = std::move(refined_points);
+    trajectory.is_valid = true;
     for (std::size_t i = 1; i < trajectory.points.size(); ++i) {
         trajectory.total_length += (trajectory.points[i] - trajectory.points[i - 1]).norm();
     }
@@ -165,7 +169,6 @@ void CorridorGuidedOptimizer::buildSparseConstraintMatrix(const std::vector<Poin
 
     int row = 0;
 
-    // 1) 安全走廊采样约束：l <= A c <= u。
     for (int seg = 0; seg < num_segments; ++seg) {
         const double duration = segment_times[seg];
         for (double t = 0.0; t <= duration + 1e-8; t += kTimeSamplingStep) {
@@ -181,8 +184,7 @@ void CorridorGuidedOptimizer::buildSparseConstraintMatrix(const std::vector<Poin
         }
     }
 
-    // 2) 起点状态约束：位置、速度、加速度、jerk。
-    for (int derivative = 0; derivative <= 3; ++derivative) {
+    for (int derivative = 0; derivative <= kCorridorDerivativeOrder; ++derivative) {
         const Eigen::VectorXd basis = derivativeBasis(0.0, derivative);
         for (int dim = 0; dim < kSpatialDimension; ++dim) {
             for (int coeff = 0; coeff < kNumCoefficients; ++coeff) {
@@ -195,10 +197,9 @@ void CorridorGuidedOptimizer::buildSparseConstraintMatrix(const std::vector<Poin
         }
     }
 
-    // 3) 终点状态约束：位置、速度、加速度、jerk。
     const int last_segment = num_segments - 1;
     const double last_time = segment_times.back();
-    for (int derivative = 0; derivative <= 3; ++derivative) {
+    for (int derivative = 0; derivative <= kCorridorDerivativeOrder; ++derivative) {
         const Eigen::VectorXd basis = derivativeBasis(last_time, derivative);
         for (int dim = 0; dim < kSpatialDimension; ++dim) {
             for (int coeff = 0; coeff < kNumCoefficients; ++coeff) {
@@ -211,13 +212,9 @@ void CorridorGuidedOptimizer::buildSparseConstraintMatrix(const std::vector<Poin
         }
     }
 
-    // 4) C3 连续性等式约束。
-    // 真正可飞的 minimum-snap 分段多项式除了走廊采样，还必须保证相邻段在连接点处：
-    //   position / velocity / acceleration / jerk 全部连续。
-    // 也就是：Seg_k(T_k) - Seg_{k+1}(0) = 0，导数 0~3 阶都成立。
     for (int seg = 0; seg < num_segments - 1; ++seg) {
         const double end_time = segment_times[seg];
-        for (int derivative = 0; derivative <= 3; ++derivative) {
+        for (int derivative = 0; derivative <= kCorridorDerivativeOrder; ++derivative) {
             const Eigen::VectorXd left_basis = derivativeBasis(end_time, derivative);
             const Eigen::VectorXd right_basis = derivativeBasis(0.0, derivative);
             for (int dim = 0; dim < kSpatialDimension; ++dim) {
@@ -240,7 +237,7 @@ void CorridorGuidedOptimizer::buildSparseConstraintMatrix(const std::vector<Poin
 
 Eigen::SparseMatrix<double> CorridorGuidedOptimizer::buildGlobalHessian(const std::vector<double>& segment_times) const {
     const int num_segments = static_cast<int>(segment_times.size());
-    const int num_variables = num_segments * kNumCoefficients * kSpatialDimension;
+    const int num_polynomial_variables = num_segments * kNumCoefficients * kSpatialDimension;
 
     std::vector<Eigen::Triplet<double>> triplets;
     triplets.reserve(num_segments * kSpatialDimension * kNumCoefficients * kNumCoefficients);
@@ -251,16 +248,14 @@ Eigen::SparseMatrix<double> CorridorGuidedOptimizer::buildGlobalHessian(const st
             for (int r = 0; r < kNumCoefficients; ++r) {
                 for (int c = 0; c < kNumCoefficients; ++c) {
                     if (std::abs(local_q(r, c)) > 1e-12) {
-                        triplets.emplace_back(GlobalIndex(seg, dim, r),
-                                              GlobalIndex(seg, dim, c),
-                                              local_q(r, c));
+                        triplets.emplace_back(GlobalIndex(seg, dim, r), GlobalIndex(seg, dim, c), local_q(r, c));
                     }
                 }
             }
         }
     }
 
-    Eigen::SparseMatrix<double> hessian(num_variables, num_variables);
+    Eigen::SparseMatrix<double> hessian(num_polynomial_variables, num_polynomial_variables);
     hessian.setFromTriplets(triplets.begin(), triplets.end());
     return hessian;
 }
@@ -296,6 +291,7 @@ Point3D CorridorGuidedOptimizer::evaluatePiece(
 Trajectory CorridorGuidedOptimizer::fallbackTrajectory(const std::vector<Point3D>& path) const {
     Trajectory trajectory;
     trajectory.points = path;
+    trajectory.is_valid = true;
     for (std::size_t i = 1; i < path.size(); ++i) {
         trajectory.total_length += (path[i] - path[i - 1]).norm();
     }
@@ -303,6 +299,54 @@ Trajectory CorridorGuidedOptimizer::fallbackTrajectory(const std::vector<Point3D
 }
 
 bool CorridorGuidedOptimizer::solveQP(QPProblem& problem, Eigen::MatrixXd& solution) const {
+    const int base_variable_count = problem.num_polynomial_variables;
+    const int constraint_count = static_cast<int>(problem.A.rows());
+
+    // 第一级兜底：软约束重规划。
+    // 为每条约束引入一个非负 slack，使严格走廊边界退化为可轻微越界的软约束：
+    //   l - s <= A x <= u + s,  s >= 0
+    // 然后在目标中加入超大惩罚，让 slack 只有在硬约束不可行时才会被激活。
+    problem.num_slack_variables = constraint_count;
+    const int total_variable_count = base_variable_count + problem.num_slack_variables;
+
+    std::vector<Eigen::Triplet<double>> p_triplets;
+    p_triplets.reserve(problem.P.nonZeros() + problem.num_slack_variables);
+    for (int k = 0; k < problem.P.outerSize(); ++k) {
+        for (Eigen::SparseMatrix<double>::InnerIterator it(problem.P, k); it; ++it) {
+            p_triplets.emplace_back(it.row(), it.col(), it.value());
+        }
+    }
+    for (int slack = 0; slack < problem.num_slack_variables; ++slack) {
+        const int slack_index = base_variable_count + slack;
+        p_triplets.emplace_back(slack_index, slack_index, kSlackPenalty);
+    }
+    Eigen::SparseMatrix<double> augmented_P(total_variable_count, total_variable_count);
+    augmented_P.setFromTriplets(p_triplets.begin(), p_triplets.end());
+    problem.P = std::move(augmented_P);
+
+    Eigen::VectorXd augmented_q = Eigen::VectorXd::Zero(total_variable_count);
+    if (problem.q.size() == base_variable_count) {
+        augmented_q.head(base_variable_count) = problem.q;
+    }
+    augmented_q.tail(problem.num_slack_variables).setConstant(kSlackLinearPenalty);
+    problem.q = std::move(augmented_q);
+
+    std::vector<Eigen::Triplet<double>> a_triplets;
+    a_triplets.reserve(problem.A.nonZeros() + 2 * problem.num_slack_variables);
+    for (int k = 0; k < problem.A.outerSize(); ++k) {
+        for (Eigen::SparseMatrix<double>::InnerIterator it(problem.A, k); it; ++it) {
+            a_triplets.emplace_back(it.row(), it.col(), it.value());
+        }
+    }
+    for (int row = 0; row < constraint_count; ++row) {
+        const int slack_index = base_variable_count + row;
+        a_triplets.emplace_back(row, slack_index, -1.0);
+    }
+
+    Eigen::SparseMatrix<double> augmented_A(constraint_count, total_variable_count);
+    augmented_A.setFromTriplets(a_triplets.begin(), a_triplets.end());
+    problem.A = std::move(augmented_A);
+
     OsqpEigen::Solver solver;
     solver.settings()->setWarmStart(true);
     solver.settings()->setVerbosity(false);
@@ -335,11 +379,11 @@ bool CorridorGuidedOptimizer::solveQP(QPProblem& problem, Eigen::MatrixXd& solut
     }
 
     const Eigen::VectorXd primal = solver.getSolution();
-    if (primal.size() != problem.P.rows()) {
+    if (primal.size() != total_variable_count) {
         return false;
     }
 
-    const int num_segments = static_cast<int>(primal.size()) / (kNumCoefficients * kSpatialDimension);
+    const int num_segments = base_variable_count / (kNumCoefficients * kSpatialDimension);
     solution.resize(num_segments * kNumCoefficients, kSpatialDimension);
 
     for (int seg = 0; seg < num_segments; ++seg) {

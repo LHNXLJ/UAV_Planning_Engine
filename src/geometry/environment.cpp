@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numeric>
 #include <vector>
 
 namespace uav_planner::geometry {
@@ -28,7 +27,9 @@ bool PointCloudEnvironment::isPointInsideMesh(const Point3D& query_pt, double th
     }
 
     const std::vector<Point3D> nearby_points = kd_tree_.radiusSearch(query_pt, threshold * 2.0);
-    const double density_ratio = static_cast<double>(nearby_points.size()) / static_cast<double>(points_.size());
+    const double density_ratio = points_.empty()
+        ? 0.0
+        : static_cast<double>(nearby_points.size()) / static_cast<double>(points_.size());
     if (density_ratio > 0.005) {
         return true;
     }
@@ -104,4 +105,3 @@ double PointCloudEnvironment::getMinDistance(const Point3D& query_pt) const {
 }
 
 }  // namespace uav_planner::geometry
-

@@ -357,7 +357,4 @@ CMakeFiles/uav_planner_core.dir/src/geometry/environment.cpp.o: \
  /usr/include/eigen3/Eigen/src/Core/StlIterators.h \
  /usr/include/eigen3/Eigen/src/Core/GlobalFunctions.h \
  /usr/include/eigen3/Eigen/src/Core/util/ReenableStupidWarnings.h \
- /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/include/uav_planner/geometry/kdtree.h \
- /usr/include/c++/13/utility /usr/include/c++/13/bits/stl_relops.h \
- /usr/include/c++/13/numeric /usr/include/c++/13/bits/stl_numeric.h \
- /usr/include/c++/13/pstl/glue_numeric_defs.h
+ /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/include/uav_planner/geometry/kdtree.h

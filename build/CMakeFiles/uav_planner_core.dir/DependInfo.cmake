@@ -11,6 +11,7 @@ set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/core/io_utils.cpp" "CMakeFiles/uav_planner_core.dir/src/core/io_utils.cpp.o" "gcc" "CMakeFiles/uav_planner_core.dir/src/core/io_utils.cpp.o.d"
   "/mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/geometry/environment.cpp" "CMakeFiles/uav_planner_core.dir/src/geometry/environment.cpp.o" "gcc" "CMakeFiles/uav_planner_core.dir/src/geometry/environment.cpp.o.d"
   "/mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/optimizer/cg_msr.cpp" "CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.o" "gcc" "CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.o.d"
+  "/mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/optimizer/minco_optimizer.cpp" "CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o" "gcc" "CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o.d"
   "/mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/planner/sa_cta.cpp" "CMakeFiles/uav_planner_core.dir/src/planner/sa_cta.cpp.o" "gcc" "CMakeFiles/uav_planner_core.dir/src/planner/sa_cta.cpp.o.d"
   "/mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/planner/vns_planner.cpp" "CMakeFiles/uav_planner_core.dir/src/planner/vns_planner.cpp.o" "gcc" "CMakeFiles/uav_planner_core.dir/src/planner/vns_planner.cpp.o.d"
   )

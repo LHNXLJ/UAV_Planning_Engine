@@ -397,10 +397,6 @@ CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.o: \
  /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/include/uav_planner/core/types.h \
  /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/include/uav_planner/geometry/environment.h \
  /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/include/uav_planner/geometry/kdtree.h \
- /usr/include/c++/13/utility /usr/include/c++/13/bits/stl_relops.h \
- /usr/include/c++/13/chrono /usr/include/c++/13/bits/chrono.h \
- /usr/include/c++/13/ratio /usr/include/c++/13/ctime \
- /usr/include/c++/13/bits/parse_numbers.h \
  /usr/include/eigen3/Eigen/Sparse /usr/include/eigen3/Eigen/SparseCore \
  /usr/include/eigen3/Eigen/OrderingMethods \
  /usr/include/eigen3/Eigen/src/OrderingMethods/Amd.h \

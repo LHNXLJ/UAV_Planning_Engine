@@ -8,8 +8,62 @@
 #include "uav_planner/core/io_utils.h"
 #include "uav_planner/geometry/environment.h"
 #include "uav_planner/optimizer/cg_msr.h"
+#include "uav_planner/optimizer/minco_optimizer.h"
 #include "uav_planner/planner/sa_cta.h"
 #include "uav_planner/planner/vns_planner.h"
+
+namespace {
+
+uav_planner::Trajectory BuildEmergencyBrakeTrajectory(const uav_planner::Trajectory& last_safe_trajectory) {
+    using uav_planner::Point3D;
+    using uav_planner::Trajectory;
+
+    Trajectory brake_trajectory;
+    brake_trajectory.is_valid = false;
+
+    if (last_safe_trajectory.points.empty()) {
+        return brake_trajectory;
+    }
+
+    brake_trajectory.points.reserve(last_safe_trajectory.points.size() + 1);
+    brake_trajectory.points.push_back(last_safe_trajectory.points.back());
+
+    if (last_safe_trajectory.points.size() == 1) {
+        return brake_trajectory;
+    }
+
+    const Point3D current = last_safe_trajectory.points.back();
+    const Point3D previous = last_safe_trajectory.points[last_safe_trajectory.points.size() - 2];
+    Point3D velocity = current - previous;
+
+    constexpr double kEmergencyBrakeDt = 0.2;
+    constexpr double kMaxReverseAcceleration = 2.5;
+    constexpr int kBrakeSteps = 10;
+
+    Point3D position = current;
+    for (int step = 0; step < kBrakeSteps; ++step) {
+        if (velocity.norm() < 1e-6) {
+            brake_trajectory.points.push_back(position);
+            continue;
+        }
+
+        const Point3D acceleration = -kMaxReverseAcceleration * velocity.normalized();
+        position += velocity * kEmergencyBrakeDt + 0.5 * acceleration * kEmergencyBrakeDt * kEmergencyBrakeDt;
+        velocity += acceleration * kEmergencyBrakeDt;
+        if (velocity.dot(current - previous) < 0.0) {
+            velocity.setZero();
+        }
+        brake_trajectory.points.push_back(position);
+    }
+
+    for (std::size_t i = 1; i < brake_trajectory.points.size(); ++i) {
+        brake_trajectory.total_length += (brake_trajectory.points[i] - brake_trajectory.points[i - 1]).norm();
+    }
+    brake_trajectory.peak_snap = 0.0;
+    return brake_trajectory;
+}
+
+}  // namespace
 
 int main() {
     using Clock = std::chrono::high_resolution_clock;
@@ -19,6 +73,7 @@ int main() {
     using uav_planner::Waypoint;
     using uav_planner::geometry::PointCloudEnvironment;
     using uav_planner::optimizer::CorridorGuidedOptimizer;
+    using uav_planner::optimizer::MincoOptimizer;
     using uav_planner::planner::TaskCluster;
     using uav_planner::planner::VNSPlanner;
 
@@ -78,7 +133,9 @@ int main() {
         const auto allocation = uav_planner::planner::allocateTasks(uav_starts, part_names, clusters);
 
         VNSPlanner vns_planner;
-        CorridorGuidedOptimizer optimizer;
+        CorridorGuidedOptimizer corridor_optimizer;
+        MincoOptimizer minco_optimizer;
+        std::map<int, Trajectory> last_safe_trajectories;
 
         const auto t1 = Clock::now();
 
@@ -102,15 +159,51 @@ int main() {
                 viewpoints.push_back(Waypoint{dataset.points[idx], dataset.directions[idx]});
             }
 
-            const Trajectory trajectory = optimizer.optimize(discrete_path, environment);
+            std::vector<double> segment_times;
+            segment_times.reserve(discrete_path.size() > 1 ? discrete_path.size() - 1 : 0);
+            for (std::size_t i = 0; i + 1 < discrete_path.size(); ++i) {
+                const double distance = (discrete_path[i + 1] - discrete_path[i]).norm();
+                segment_times.push_back(std::max(0.2, distance / 1.5));
+            }
+
+            MincoOptimizer::BoundaryState start_state;
+            start_state.pos = discrete_path.front();
+            MincoOptimizer::BoundaryState end_state;
+            end_state.pos = discrete_path.back();
+
+            Trajectory minco_trajectory;
+            try {
+                const auto minco_solution = minco_optimizer.solve(discrete_path, segment_times, start_state, end_state);
+                minco_trajectory = minco_optimizer.generateTrajectory(minco_solution, 0.05);
+            } catch (const std::exception& ex) {
+                std::cout << "[WARN] MINCO failed: " << ex.what() << "\n";
+                minco_trajectory.is_valid = false;
+            }
+
+            Trajectory corridor_trajectory = corridor_optimizer.optimize(discrete_path, environment);
+            Trajectory final_trajectory = minco_trajectory.is_valid ? minco_trajectory : corridor_trajectory;
+
+            if (!final_trajectory.is_valid) {
+                std::cout << "[WARN] QP Infeasible! Executing Fallback: Emergency Brake!\n";
+                const auto last_it = last_safe_trajectories.find(uav_id);
+                if (last_it != last_safe_trajectories.end()) {
+                    final_trajectory = BuildEmergencyBrakeTrajectory(last_it->second);
+                } else {
+                    final_trajectory = BuildEmergencyBrakeTrajectory(Trajectory{discrete_path, 0.0, 0.0, false});
+                }
+            } else {
+                last_safe_trajectories[uav_id] = final_trajectory;
+            }
+
             const std::string output_path = "data/processed/optimized_paths_uav_" + std::to_string(uav_id) + ".npz";
-            uav_planner::SaveTrajectoryAndViewpointsToNpz(output_path, trajectory, viewpoints);
+            uav_planner::SaveTrajectoryAndViewpointsToNpz(output_path, final_trajectory, viewpoints);
 
             std::cout << "UAV " << uav_id << " -> " << part_name
                       << ", viewpoints=" << discrete_path.size()
-                      << ", optimized samples=" << trajectory.points.size()
-                      << ", length=" << trajectory.total_length
-                      << ", peak_snap=" << trajectory.peak_snap << '\n';
+                      << ", minco_valid=" << (minco_trajectory.is_valid ? "true" : "false")
+                      << ", optimized samples=" << final_trajectory.points.size()
+                      << ", length=" << final_trajectory.total_length
+                      << ", peak_snap=" << final_trajectory.peak_snap << '\n';
         }
 
         const auto t2 = Clock::now();

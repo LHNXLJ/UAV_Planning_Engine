@@ -139,13 +139,28 @@ CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/optimizer/cg_msr.cpp -o CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.s
 
+CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o: CMakeFiles/uav_planner_core.dir/flags.make
+CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o: /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/optimizer/minco_optimizer.cpp
+CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o: CMakeFiles/uav_planner_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o -MF CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o.d -o CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o -c /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/optimizer/minco_optimizer.cpp
+
+CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/optimizer/minco_optimizer.cpp > CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.i
+
+CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/src/optimizer/minco_optimizer.cpp -o CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.s
+
 # Object files for target uav_planner_core
 uav_planner_core_OBJECTS = \
 "CMakeFiles/uav_planner_core.dir/src/core/io_utils.cpp.o" \
 "CMakeFiles/uav_planner_core.dir/src/geometry/environment.cpp.o" \
 "CMakeFiles/uav_planner_core.dir/src/planner/sa_cta.cpp.o" \
 "CMakeFiles/uav_planner_core.dir/src/planner/vns_planner.cpp.o" \
-"CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.o"
+"CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.o" \
+"CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o"
 
 # External object files for target uav_planner_core
 uav_planner_core_EXTERNAL_OBJECTS =
@@ -155,9 +170,10 @@ libuav_planner_core.a: CMakeFiles/uav_planner_core.dir/src/geometry/environment.
 libuav_planner_core.a: CMakeFiles/uav_planner_core.dir/src/planner/sa_cta.cpp.o
 libuav_planner_core.a: CMakeFiles/uav_planner_core.dir/src/planner/vns_planner.cpp.o
 libuav_planner_core.a: CMakeFiles/uav_planner_core.dir/src/optimizer/cg_msr.cpp.o
+libuav_planner_core.a: CMakeFiles/uav_planner_core.dir/src/optimizer/minco_optimizer.cpp.o
 libuav_planner_core.a: CMakeFiles/uav_planner_core.dir/build.make
 libuav_planner_core.a: CMakeFiles/uav_planner_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Linking CXX static library libuav_planner_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/mnt/c/Users/Tesla/Desktop/UAV_Planning_Engine/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Linking CXX static library libuav_planner_core.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/uav_planner_core.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/uav_planner_core.dir/link.txt --verbose=$(VERBOSE)
 
